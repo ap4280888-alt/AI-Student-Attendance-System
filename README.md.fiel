@@ -1,0 +1,61 @@
+ ✨ FaceAttend – AI Powered Attendance System
+
+<p align="center">
+  <b>Smart • Modern • AI-Based Attendance Management</b>
+</p>
+
+🚀 About The Project
+
+FaceAttend is a modern AI-powered Student Attendance Management System designed to make attendance tracking easier, smarter, and more efficient.
+
+The application provides an Admin Login Interface and a user-friendly dashboard to manage student attendance.
+
+ 🔐 Admin Login Interface
+
+- Admin Name / Username field
+- Password field
+- Login interface
+- Admin dashboard access
+
+ 🌟 Key Features
+
+- 📊 **Smart Dashboard** – View attendance statistics
+- 👤 **Student Management** – Manage student records
+- 📸 **Face Capture** – Capture student faces
+- 🤖 **AI Model Training** – Train the recognition model
+- 🎯 **Live Recognition** – Face recognition interface
+- 📅 **Attendance Records** – Track attendance
+- 📈 **Reports & Export** – Generate attendance reports
+- 📉 **Weekly Analytics** – Visualize attendance trends
+ 🛠️ Technologies Used
+
+- HTML5
+- CSS3
+- JavaScript
+- AI / Face Recognition features
+
+ 💻 Live Demo
+
+🌐 **[Click Here to Open FaceAttend](https://ap4280888-alt.github.io/AI-Student-Attendance-System/)**
+
+ 📷 Application Screenshots
+
+Screenshots of the Admin Login Interface and Dashboard will be added here.
+
+ 🎯 Project Objective
+
+To develop a smart and user-friendly attendance management application that simplifies student attendance tracking using AI-based face recognition.
+
+ 👩‍💻 Project Information
+
+**Project Name:** FaceAttend
+
+**Category:** AI-Based Web Application
+
+**Purpose:** Student Attendance Management
+
+---
+
+<p align="center">
+  ⭐ If you like this project, consider giving it a star!
+</p>
