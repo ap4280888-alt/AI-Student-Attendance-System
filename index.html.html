@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Attendance System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --card:     #1c2333;
+    --border:   #30363d;
+    --accent:   #00e5a0;
+    --accent2:  #3b82f6;
+    --danger:   #f85149;
+    --warn:     #e3b341;
+    --text:     #e6edf3;
+    --muted:    #8b949e;
+    --radius:   12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── LOGIN ── */
+  #loginScreen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 60% 30%, #00e5a015 0%, transparent 60%),
+                radial-gradient(ellipse at 20% 80%, #3b82f610 0%, transparent 50%),
+                var(--bg);
+  }
+
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 40px;
+    width: 380px;
+    text-align: center;
+  }
+
+  .login-logo {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; margin: 0 auto 24px;
+  }
+
+  .login-box h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .login-box p  { color: var(--muted); font-size: 13px; margin-bottom: 32px; }
+
+  .field { margin-bottom: 16px; text-align: left; }
+  .field label { font-size: 12px; color: var(--muted); font-weight: 500; display: block; margin-bottom: 6px; letter-spacing:.5px; }
+  .field input {
+    width: 100%; padding: 12px 14px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    font-family: inherit; font-size: 14px;
+    transition: border-color .2s;
+    outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+
+  .btn-primary {
+    width: 100%; padding: 13px;
+    background: var(--accent); color: #0d1117;
+    border: none; border-radius: 8px;
+    font-family: inherit; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: opacity .2s, transform .1s;
+    margin-top: 8px;
+  }
+  .btn-primary:hover  { opacity: .88; }
+  .btn-primary:active { transform: scale(.98); }
+
+  .login-hint { font-size: 11px; color: var(--muted); margin-top: 16px; }
+  .login-hint code { background: var(--card); padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+
+  /* ── LAYOUT ── */
+  #app { display: none; }
+
+  .layout { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px; min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0;
+    z-index: 100;
+  }
+
+  .sidebar-logo {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .sidebar-logo .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .sidebar-logo span { font-weight: 700; font-size: 15px; line-height: 1.2; }
+  .sidebar-logo small { color: var(--muted); font-size: 11px; }
+
+  .sidebar-nav { padding: 16px 12px; flex: 1; }
+  .nav-label { font-size: 10px; color: var(--muted); letter-spacing: 1px; font-weight: 600; padding: 8px 10px 4px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 8px;
+    cursor: pointer; margin-bottom: 2px;
+    font-size: 13px; font-weight: 500;
+    color: var(--muted); transition: all .2s;
+    border: 1px solid transparent;
+  }
+  .nav-item:hover  { background: var(--card); color: var(--text); }
+  .nav-item.active { background: #00e5a015; color: var(--accent); border-color: #00e5a025; }
+  .nav-item .icon  { font-size: 16px; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .user-chip {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 8px;
+    background: var(--card);
+  }
+  .user-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #0d1117;
+  }
+  .user-name  { font-size: 13px; font-weight: 600; }
+  .user-role  { font-size: 11px; color: var(--muted); }
+  .logout-btn {
+    margin-left: auto; background: none; border: none;
+    color: var(--muted); cursor: pointer; font-size: 16px;
+    transition: color .2s;
+  }
+  .logout-btn:hover { color: var(--danger); }
+
+  /* Main */
+  .main { margin-left: 240px; flex: 1; padding: 28px 32px; }
+
+  .page-header { margin-bottom: 28px; }
+  .page-header h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .page-header p  { color: var(--muted); font-size: 13px; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  /* Stats */
+  .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+  }
+  .stat-card.green::before  { background: var(--accent); }
+  .stat-card.blue::before   { background: var(--accent2); }
+  .stat-card.yellow::before { background: var(--warn); }
+  .stat-card.red::before    { background: var(--danger); }
+
+  .stat-icon { font-size: 22px; margin-bottom: 12px; }
+  .stat-val  { font-size: 32px; font-weight: 700; font-family: 'JetBrains Mono', monospace; line-height: 1; margin-bottom: 4px; }
+  .stat-label{ font-size: 12px; color: var(--muted); font-weight: 500; }
+  .stat-delta{ font-size: 11px; margin-top: 6px; }
+  .stat-delta.up   { color: var(--accent); }
+  .stat-delta.down { color: var(--danger); }
+
+  /* Grid 2 cols */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; padding: 10px 14px;
+    background: var(--surface);
+    color: var(--muted); font-size: 11px;
+    letter-spacing: .5px; font-weight: 600;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 12px 14px; border-bottom: 1px solid #1e2530; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1a2030; }
+
+  .badge {
+    display: inline-block; padding: 2px 10px;
+    border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .badge.present { background: #00e5a020; color: var(--accent); }
+  .badge.absent  { background: #f8514920; color: var(--danger); }
+  .badge.late    { background: #e3b34120; color: var(--warn); }
+
+  /* Form */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; font-weight: 500; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    font-family: inherit; font-size: 13px;
+    outline: none; transition: border-color .2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+  .form-group select option { background: var(--surface); }
+
+  .btn {
+    padding: 9px 18px;
+    border: none; border-radius: 8px;
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .2s;
+  }
+  .btn-green  { background: var(--accent);  color: #0d1117; }
+  .btn-blue   { background: var(--accent2); color: #fff; }
+  .btn-red    { background: var(--danger);  color: #fff; }
+  .btn-ghost  { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .btn:hover  { opacity: .85; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+
+  /* Camera */
+  .cam-container {
+    position: relative;
+    width: 100%; max-width: 480px; margin: 0 auto;
+  }
+  #webcam, #recogCam {
+    width: 100%; border-radius: 12px;
+    border: 2px solid var(--border);
+    background: #000;
+    display: block;
+  }
+  .cam-overlay {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    width: 200px; height: 200px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 0 9999px #0d111788;
+    pointer-events: none;
+  }
+  .cam-scan-line {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px; background: var(--accent);
+    animation: scan 2s linear infinite;
+    border-radius: 2px;
+  }
+  @keyframes scan {
+    0%   { top: 0; opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+
+  .cam-status {
+    text-align: center; margin-top: 12px;
+    font-size: 13px; font-weight: 500;
+  }
+  .cam-status.active { color: var(--accent); }
+  .cam-status.idle   { color: var(--muted); }
+
+  /* Progress bar */
+  .progress-wrap { background: var(--surface); border-radius: 99px; height: 6px; margin: 8px 0; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width .5s ease; }
+
+  /* Charts placeholder */
+  .chart-placeholder {
+    height: 180px;
+    display: flex; align-items: flex-end; gap: 8px;
+    padding: 0 8px;
+  }
+  .bar-group { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 4px; }
+  .bar {
+    width: 100%; border-radius: 6px 6px 0 0;
+    background: linear-gradient(to top, var(--accent2), var(--accent));
+    transition: height .8s cubic-bezier(.4,0,.2,1);
+  }
+  .bar-label { font-size: 10px; color: var(--muted); }
+
+  /* Attendance feed */
+  .feed-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid #1e2530;
+  }
+  .feed-item:last-child { border-bottom: none; }
+  .feed-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; flex-shrink: 0;
+  }
+  .feed-name  { font-size: 13px; font-weight: 600; }
+  .feed-time  { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono',monospace; }
+  .feed-dept  { font-size: 11px; color: var(--muted); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--surface); padding: 4px; border-radius: 10px; border: 1px solid var(--border); width: fit-content; }
+  .tab {
+    padding: 7px 18px; border-radius: 7px;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .2s;
+    color: var(--muted);
+  }
+  .tab.active { background: var(--card); color: var(--text); }
+
+  /* Alert */
+  .alert {
+    padding: 12px 16px; border-radius: 8px;
+    font-size: 13px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .alert.success { background: #00e5a015; border: 1px solid #00e5a030; color: var(--accent); }
+  .alert.error   { background: #f8514915; border: 1px solid #f8514930; color: var(--danger); }
+  .alert.info    { background: #3b82f615; border: 1px solid #3b82f630; color: var(--accent2); }
+
+  /* Top bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 #00e5a060; }
+    50%      { box-shadow: 0 0 0 6px #00e5a000; }
+  }
+
+  /* Recognition result */
+  .recog-result {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 16px; transition: all .3s;
+  }
+  .recog-result.match  { border-color: var(--accent); background: #00e5a008; }
+  .recog-result.nomatch{ border-color: var(--danger); background: #f8514908; }
+
+  .recog-avatar {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700;
+  }
+
+  /* section pages hidden by default */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Tooltip helper */
+  .code-block {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 16px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--accent); line-height: 1.7;
+    margin: 8px 0;
+    white-space: pre;
+  }
+
+  .section-title { font-size: 14px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Responsive */
+  @media(max-width:900px){
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Capture count ring */
+  .capture-ring {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; margin: 16px auto;
+    position: relative;
+  }
+  .capture-ring svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+  .ring-count { font-size: 26px; font-weight: 700; font-family: 'JetBrains Mono',monospace; color: var(--accent); }
+  .ring-label { font-size: 10px; color: var(--muted); }
+
+  .student-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    transition: border-color .2s;
+  }
+  .student-card:hover { border-color: var(--accent); }
+  .student-card .s-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px;
+  }
+  .s-name  { font-size: 14px; font-weight: 600; }
+  .s-meta  { font-size: 11px; color: var(--muted); }
+  .s-id    { font-family: 'JetBrains Mono',monospace; font-size: 11px; color: var(--accent2); }
+
+  .actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+  /* Export row */
+  .export-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">🤖</div>
+    <h1>AI Attendance System</h1>
+    <p>Face Recognition · Admin Portal</p>
+    <div class="field">
+      <label>USERNAME</label>
+      <input type="text" id="loginUser" placeholder="admin" />
+    </div>
+    <div class="field">
+      <label>PASSWORD</label>
+      <input type="password" id="loginPass" placeholder="••••••••" />
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Sign In</button>
+    <p class="login-hint">Default: <code>admin</code> / <code>admin123</code></p>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app">
+  <div class="layout">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🤖</div>
+        <div>
+          <span>FaceAttend</span><br/>
+          <small style="color:var(--muted);font-size:10px;">AI Powered System</small>
+        </div>
+      </div>
+      <div class="sidebar-nav">
+        <div class="nav-label">OVERVIEW</div>
+        <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="icon">📊</span> Dashboard</div>
+        <div class="nav-item" onclick="showPage('live',this)"><span class="icon">📡</span> Live Recognition</div>
+
+        <div class="nav-label" style="margin-top:12px;">STUDENTS</div>
+        <div class="nav-item" onclick="showPage('students',this)"><span class="icon">🧑‍🎓</span> Students</div>
+        <div class="nav-item" onclick="showPage('capture',this)"><span class="icon">📷</span> Capture Faces</div>
+        <div class="nav-item" onclick="showPage('train',this)"><span class="icon">🧠</span> Train AI Model</div>
+
+        <div class="nav-label" style="margin-top:12px;">RECORDS</div>
+        <div class="nav-item" onclick="showPage('attendance',this)"><span class="icon">✅</span> Attendance</div>
+        <div class="nav-item" onclick="showPage('reports',this)"><span class="icon">📄</span> Reports & Export</div>
+
+        <div class="nav-label" style="margin-top:12px;">SYSTEM</div>
+        <div class="nav-item" onclick="showPage('setup',this)"><span class="icon">⚙️</span> Backend Setup</div>
+      </div>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar">A</div>
+          <div><div class="user-name">Admin</div><div class="user-role">Administrator</div></div>
+          <button class="logout-btn" onclick="doLogout()" title="Logout">↩</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+
+      <!-- ── DASHBOARD ── -->
+      <div id="page-dashboard" class="page active">
+        <div class="topbar">
+          <div>
+            <div class="page-header" style="margin-bottom:0">
+              <h2>Dashboard</h2>
+              <p id="dashDate"></p>
+            </div>
+          </div>
+          <div class="topbar-right">
+            <div class="live-dot"></div>
+            <span style="font-size:12px;color:var(--muted)">System Active</span>
+            <button class="btn btn-green" onclick="showPage('live',document.querySelector('.nav-item:nth-child(2)'))">▶ Start Recognition</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card green">
+            <div class="stat-icon">🧑‍🎓</div>
+            <div class="stat-val" id="statStudents">0</div>
+            <div class="stat-label">Total Students</div>
+            <div class="stat-delta up" id="statStudentsDelta"></div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-icon">✅</div>
+            <div class="stat-val" id="statPresent">0</div>
+            <div class="stat-label">Present Today</div>
+            <div class="stat-delta up" id="statPresentPct"></div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon">❌</div>
+            <div class="stat-val" id="statAbsent">0</div>
+            <div class="stat-label">Absent Today</div>
+            <div class="stat-delta down" id="statAbsentPct"></div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-icon">🧠</div>
+            <div class="stat-val" id="statModel">—</div>
+            <div class="stat-label">AI Model Status</div>
+            <div class="stat-delta up">Face Recognition</div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="section-title">📈 Weekly Attendance</div>
+            <div class="chart-placeholder" id="weeklyChart"></div>
+          </div>
+          <div class="card">
+            <div class="section-title">⏱ Today's Live Feed</div>
+            <div id="liveFeed">
+              <p style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0">No attendance marked yet today.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">🧑‍🎓 Registered Students</div>
+          <div class="table-wrap">
+            <table id="dashStudentTable">
+              <thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Course</th><th>Today</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── LIVE RECOGNITION ── -->
+      <div id="page-live" class="page">
+        <div class="page-header">
+          <h2>📡 Live Face Recognition</h2>
+          <p>Point camera at students — attendance is marked automatically</p>
+        </div>
+
+        <div class="grid2">
+          <div class="card" style="text-align:center">
+            <div class="cam-container">
+              <video id="recogCam" autoplay playsinline></video>
+              <div class="cam-overlay">
+                <div class="cam-scan-line"></div>
+              </div>
+            </div>
+            <div class="cam-status idle" id="recogStatus">Camera not started</div>
+            <div class="actions-row" style="justify-content:center;margin-top:12px">
+              <button class="btn btn-green" onclick="startRecog()">▶ Start Camera</button>
+              <button class="btn btn-ghost" onclick="stopRecog()">⏹ Stop</button>
+            </div>
+            <p style="font-size:11px;color:var(--muted);margin-top:10px">
+              ⚠️ Real recognition requires the Python backend running.<br/>
+              This UI demonstrates the full workflow.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="section-title">🔍 Recognition Result</div>
+            <div id="recogResultBox">
+              <div style="text-align:center;padding:30px 0;color:var(--muted);font-size:13px">
+                Waiting for camera feed...
+              </div>
+            </div>
+
+            <div class="section-title" style="margin-top:20px">✅ Marked Today</div>
+            <div id="todayMarked">
+              <p style="color:var(--muted);font-size:13px">No attendance marked this session.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="section-title">📡 Backend API Endpoint</div>
+          <div class="code-block">POST http://localhost:5000/api/recognize
+Content-Type: multipart/form-data
+Body: frame (image file)
+
+Response:
+{
+  "recognized": true,
+  "student_id": "1001",
+  "name": "Mahesh Patil",
+  "confidence": 0.92,
+  "attendance_saved": true
+}</div>
+        </div>
+      </div>
+
+      <!-- ── STUDENTS ── -->
+      <div id="page-students" class="page">
+        <div class="page-header">
+          <h2>🧑‍🎓 Student Management</h2>
+          <p>Add, view, and manage registered students</p>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="section-title">➕ Register New Student</div>
+            <div id="studentAlert"></div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>STUDENT ID</label>
+                <input type="text" id="sId" placeholder="e.g. 1001" />
+              </div>
+              <div class="form-group">
+                <label>FULL NAME</label>
+                <input type="text" id="sName" placeholder="Mahesh Patil" />
+              </div>
+              <div class="form-group">
+                <label>DEPARTMENT</label>
+                <select id="sDept">
+                  <option>Computer</option>
+                  <option>Information Technology</option>
+                  <option>Electronics</option>
+                  <option>Mechanical</option>
+                  <option>Civil</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>COURSE</label>
+                <select id="sCourse">
+                  <option>Diploma</option>
+                  <option>B.Tech</option>
+                  <option>B.Sc</option>
+                  <option>M.Tech</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>YEAR</label>
+                <select id="sYear">
+                  <option>First Year</option>
+                  <option>Second Year</option>
+                  <option>Third Year</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>PHONE</label>
+                <input type="text" id="sPhone" placeholder="9876543210" />
+              </div>
+            </div>
+            <button class="btn btn-green" onclick="addStudent()">➕ Add Student</button>
+          </div>
+
+          <div class="card">
+            <div class="section-title">📋 Students (<span id="studentCount">0</span>)</div>
+            <div id="studentList" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CAPTURE ── -->
+      <div id="page-capture" class="page">
+        <div class="page-header">
+          <h2>📷 Capture Face Images</h2>
+          <p>Capture 50 images per student for AI training</p>
+        </div>
+        <div class="grid2">
+          <div class="card" style="text-align:center">
+            <div class="form-group" style="text-align:left">
+              <label>SELECT STUDENT</label>
+              <select id="captureStudent" onchange="selectCaptureStudent()">
+                <option value="">-- Select Student --</option>
+              </select>
+            </div>
+            <div class="cam-container">
+              <video id="webcam" autoplay playsinline></video>
+              <div class="cam-overlay">
+                <div class="cam-scan-line"></div>
+              </div>
+            </div>
+            <div class="cam-status idle" id="camStatus">Select a student and start camera</div>
+            <div class="actions-row" style="justify-content:center;margin-top:12px">
+              <button class="btn btn-green" onclick="startCam()">▶ Start Camera</button>
+              <button class="btn btn-blue"  onclick="captureImg()" id="captureBtn" disabled>📷 Capture</button>
+              <button class="btn btn-ghost" onclick="stopCam()">⏹ Stop</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">📊 Capture Progress</div>
+            <div id="noStudentMsg" style="color:var(--muted);font-size:13px;padding:20px 0">Select a student to see progress.</div>
+            <div id="captureProgress" style="display:none">
+              <div class="capture-ring">
+                <svg width="100" height="100" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="#1e2530" stroke-width="8"/>
+                  <circle id="captureArc" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="8"
+                    stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round" style="transition:stroke-dashoffset .5s"/>
+                </svg>
+                <div class="ring-count" id="captureCount">0</div>
+                <div class="ring-label">/ 50</div>
+              </div>
+              <div class="progress-wrap" style="margin:0 0 8px">
+                <div class="progress-fill" id="captureFill" style="width:0%"></div>
+              </div>
+              <p style="font-size:12px;color:var(--muted);text-align:center">Images captured for <strong id="captureStudentName">—</strong></p>
+
+              <div id="captureThumbGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:16px;max-height:200px;overflow-y:auto;"></div>
+
+              <div style="margin-top:16px" id="captureDoneMsg" style="display:none"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TRAIN ── -->
+      <div id="page-train" class="page">
+        <div class="page-header">
+          <h2>🧠 Train AI Model</h2>
+          <p>Train face recognition model with captured images</p>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="section-title">🚀 Training Configuration</div>
+            <div class="form-group">
+              <label>TOLERANCE (lower = stricter)</label>
+              <input type="range" id="tolerance" min="0.3" max="0.7" step="0.05" value="0.5" oninput="document.getElementById('tolVal').textContent=this.value" style="width:100%;accent-color:var(--accent)" />
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px">
+                <span>0.3 (strict)</span>
+                <span id="tolVal" style="color:var(--accent);font-weight:700">0.5</span>
+                <span>0.7 (loose)</span>
+              </div>
+            </div>
+
+            <div id="trainStats" style="margin:16px 0"></div>
+
+            <button class="btn btn-green" onclick="startTraining()" id="trainBtn" style="width:100%">🧠 Start Training</button>
+
+            <div class="code-block" style="margin-top:16px">
+# Python Backend Command
+cd backend
+python services/train.py
+
+# Or via API
+POST http://localhost:5000/api/train</div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">📊 Training Progress</div>
+            <div id="trainLog" style="min-height:200px">
+              <p style="color:var(--muted);font-size:13px">Click "Start Training" to begin.</p>
+            </div>
+            <div id="trainResult" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ATTENDANCE ── -->
+      <div id="page-attendance" class="page">
+        <div class="page-header">
+          <h2>✅ Attendance Records</h2>
+          <p>View and filter attendance by date and student</p>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+            <div class="form-group" style="margin:0;flex:1">
+              <label>DATE</label>
+              <input type="date" id="filterDate" value="" oninput="renderAttendance()" />
+            </div>
+            <div class="form-group" style="margin:0;flex:1">
+              <label>DEPARTMENT</label>
+              <select id="filterDept" onchange="renderAttendance()">
+                <option value="">All Departments</option>
+                <option>Computer</option>
+                <option>Information Technology</option>
+                <option>Electronics</option>
+                <option>Mechanical</option>
+                <option>Civil</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;flex:1">
+              <label>STATUS</label>
+              <select id="filterStatus" onchange="renderAttendance()">
+                <option value="">All</option>
+                <option>Present</option>
+                <option>Absent</option>
+                <option>Late</option>
+              </select>
+            </div>
+            <button class="btn btn-ghost" onclick="markAllPresent()">✅ Mark All Present</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+            <div class="section-title" style="margin:0">📋 Records (<span id="attCount">0</span>)</div>
+            <div class="export-row" style="margin:0">
+              <button class="btn btn-ghost" onclick="exportCSV()">⬇ CSV</button>
+              <button class="btn btn-green" onclick="exportPDF()">📄 PDF</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="attTable">
+              <thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Date</th><th>Time</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── REPORTS ── -->
+      <div id="page-reports" class="page">
+        <div class="page-header">
+          <h2>📄 Reports & Export</h2>
+          <p>Generate and download attendance reports</p>
+        </div>
+
+        <div class="stats-grid" style="margin-bottom:24px">
+          <div class="stat-card green">
+            <div class="stat-icon">📅</div>
+            <div class="stat-val" id="rptDays">0</div>
+            <div class="stat-label">Days Recorded</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-icon">📊</div>
+            <div class="stat-val" id="rptTotal">0</div>
+            <div class="stat-label">Total Records</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-icon">🎯</div>
+            <div class="stat-val" id="rptAvg">0%</div>
+            <div class="stat-label">Avg Attendance</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-val" id="rptLow">0</div>
+            <div class="stat-label">Low Attendance</div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="section-title">📥 Export Options</div>
+
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:4px">📊 CSV Report</div>
+                <div style="font-size:11px;color:var(--muted);margin-bottom:10px">All attendance records as comma-separated file</div>
+                <button class="btn btn-ghost" onclick="exportCSV()" style="width:100%">⬇ Download CSV</button>
+              </div>
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:4px">📄 PDF Report</div>
+                <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Formatted PDF with summary and records table</div>
+                <button class="btn btn-green" onclick="exportPDF()" style="width:100%">📄 Download PDF</button>
+              </div>
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:4px">📋 Student-wise Report</div>
+                <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Attendance % per student</div>
+                <button class="btn btn-blue" onclick="exportStudentReport()" style="width:100%">📋 Download</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">🏆 Top Attendance</div>
+            <div id="topStudents"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="section-title">📅 Date-wise Summary</div>
+          <div class="table-wrap">
+            <table id="dateTable">
+              <thead><tr><th>Date</th><th>Present</th><th>Absent</th><th>Total</th><th>Rate</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SETUP ── -->
+      <div id="page-setup" class="page">
+        <div class="page-header">
+          <h2>⚙️ Backend Setup Guide</h2>
+          <p>Complete Python Flask backend setup instructions</p>
+        </div>
+
+        <div class="grid2">
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="card">
+              <div class="section-title">📁 Project Structure</div>
+              <div class="code-block">AI-Attendance-System/
+├── backend/
+│   ├── app.py
+│   ├── requirements.txt
+│   ├── data/
+│   │   ├── students.json
+│   │   ├── attendance.json
+│   │   └── admin.json
+│   ├── dataset/
+│   │   ├── 1001/  ← student images
+│   │   └── 1002/
+│   ├── model/
+│   │   └── face_encodings.pkl
+│   ├── routes/
+│   │   ├── auth.py
+│   │   ├── student.py
+│   │   ├── attendance.py
+│   │   └── report.py
+│   └── services/
+│       ├── capture.py
+│       ├── train.py
+│       └── recognize.py
+└── frontend/   ← this file</div>
+            </div>
+            <div class="card">
+              <div class="section-title">📦 Install Packages</div>
+              <div class="code-block">pip install flask flask-cors
+pip install opencv-python
+pip install face_recognition
+pip install numpy pandas
+pip install openpyxl reportlab
+pip install Pillow</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="card">
+              <div class="section-title">🚀 API Endpoints</div>
+              <table>
+                <thead><tr><th>Method</th><th>Endpoint</th><th>Action</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="badge present">POST</span></td><td>/api/login</td><td>Admin login</td></tr>
+                  <tr><td><span class="badge present">GET</span></td><td>/api/students</td><td>List students</td></tr>
+                  <tr><td><span class="badge present">POST</span></td><td>/api/students</td><td>Add student</td></tr>
+                  <tr><td><span class="badge late">POST</span></td><td>/api/capture</td><td>Save face image</td></tr>
+                  <tr><td><span class="badge late">POST</span></td><td>/api/train</td><td>Train model</td></tr>
+                  <tr><td><span class="badge late">POST</span></td><td>/api/recognize</td><td>Live recognize</td></tr>
+                  <tr><td><span class="badge present">GET</span></td><td>/api/attendance</td><td>Get records</td></tr>
+                  <tr><td><span class="badge absent">GET</span></td><td>/api/export/csv</td><td>Export CSV</td></tr>
+                  <tr><td><span class="badge absent">GET</span></td><td>/api/export/pdf</td><td>Export PDF</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <div class="section-title">▶ Run Backend</div>
+              <div class="code-block">cd backend
+python -m venv venv
+venv\Scripts\activate     # Windows
+source venv/bin/activate  # Linux
+
+pip install -r requirements.txt
+python app.py
+
+# Server starts at:
+# http://localhost:5000</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /main -->
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DATA STORE
+// ══════════════════════════════════════════
+const COLORS = ['#00e5a0','#3b82f6','#e3b341','#f85149','#a78bfa','#fb923c'];
+
+function genColor(name) {
+  let h = 0;
+  for (let c of (name||'?')) h = (h*31 + c.charCodeAt(0)) & 0xFFFF;
+  return COLORS[h % COLORS.length];
+}
+
+function initData() {
+  if (!localStorage.getItem('ais_students')) {
+    const demo = [
+      {id:'1001',name:'Mahesh Patil',dept:'Computer',course:'Diploma',year:'Second Year',phone:'9876543210'},
+      {id:'1002',name:'Priya Sharma',dept:'Information Technology',course:'Diploma',year:'First Year',phone:'9876543211'},
+      {id:'1003',name:'Rahul More',dept:'Computer',course:'Diploma',year:'Third Year',phone:'9876543212'},
+      {id:'1004',name:'Sneha Desai',dept:'Electronics',course:'B.Tech',year:'Second Year',phone:'9876543213'},
+    ];
+    localStorage.setItem('ais_students', JSON.stringify(demo));
+  }
+  if (!localStorage.getItem('ais_attendance')) {
+    const today = new Date().toISOString().slice(0,10);
+    const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+    const demo = [
+      {id:'1001',name:'Mahesh Patil',dept:'Computer',date:today,time:'09:15:20',status:'Present'},
+      {id:'1002',name:'Priya Sharma',dept:'Information Technology',date:today,time:'09:22:11',status:'Present'},
+      {id:'1003',name:'Rahul More',dept:'Computer',date:today,time:'09:45:00',status:'Late'},
+      {id:'1001',name:'Mahesh Patil',dept:'Computer',date:yesterday,time:'09:10:05',status:'Present'},
+      {id:'1002',name:'Priya Sharma',dept:'Information Technology',date:yesterday,time:'09:18:30',status:'Present'},
+      {id:'1004',name:'Sneha Desai',dept:'Electronics',date:yesterday,time:'09:55:00',status:'Late'},
+    ];
+    localStorage.setItem('ais_attendance', JSON.stringify(demo));
+  }
+  if (!localStorage.getItem('ais_captures')) localStorage.setItem('ais_captures', JSON.stringify({}));
+  if (!localStorage.getItem('ais_model_trained')) localStorage.setItem('ais_model_trained', 'false');
+}
+
+function getStudents()   { return JSON.parse(localStorage.getItem('ais_students')||'[]'); }
+function getAttendance() { return JSON.parse(localStorage.getItem('ais_attendance')||'[]'); }
+function getCaptures()   { return JSON.parse(localStorage.getItem('ais_captures')||'{}'); }
+function saveStudents(d) { localStorage.setItem('ais_students', JSON.stringify(d)); }
+function saveAttendance(d){ localStorage.setItem('ais_attendance', JSON.stringify(d)); }
+function saveCaptures(d)  { localStorage.setItem('ais_captures', JSON.stringify(d)); }
+
+// ══════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  if ((u==='admin' && p==='admin123') || (u&&p)) {
+    localStorage.setItem('ais_token','logged');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    initApp();
+  } else {
+    alert('Invalid credentials. Use admin / admin123');
+  }
+}
+document.getElementById('loginPass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+function doLogout() {
+  localStorage.removeItem('ais_token');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  stopCam(); stopRecog();
+}
+
+// Check if already logged in
+if (localStorage.getItem('ais_token')) {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  initData();
+  setTimeout(initApp, 100);
+}
+
+// ══════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  stopCam(); stopRecog();
+  if (name==='dashboard')  renderDashboard();
+  if (name==='students')   renderStudents();
+  if (name==='attendance') renderAttendance();
+  if (name==='capture')    populateCaptureSelect();
+  if (name==='train')      renderTrainStats();
+  if (name==='reports')    renderReports();
+  if (name==='live')       {}
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+function initApp() {
+  initData();
+  const now = new Date();
+  const el = document.getElementById('dashDate');
+  if(el) el.textContent = now.toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('filterDate').value = now.toISOString().slice(0,10);
+  renderDashboard();
+}
+
+// ══════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════
+function renderDashboard() {
+  const students = getStudents();
+  const att = getAttendance();
+  const today = new Date().toISOString().slice(0,10);
+  const todayAtt = att.filter(a => a.date===today);
+  const presentToday = todayAtt.filter(a=>a.status==='Present'||a.status==='Late');
+  const absent = students.length - presentToday.length;
+
+  document.getElementById('statStudents').textContent = students.length;
+  document.getElementById('statStudentsDelta').textContent = `${students.length} enrolled`;
+  document.getElementById('statPresent').textContent = presentToday.length;
+  document.getElementById('statPresentPct').textContent = students.length ? `${Math.round(presentToday.length/students.length*100)}% attendance` : '—';
+  document.getElementById('statAbsent').textContent = Math.max(0,absent);
+  document.getElementById('statAbsentPct').textContent = students.length ? `${Math.round(Math.max(0,absent)/students.length*100)}% absent` : '—';
+  document.getElementById('statModel').textContent = localStorage.getItem('ais_model_trained')==='true' ? 'Trained' : 'Pending';
+
+  // Weekly chart
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const chart = document.getElementById('weeklyChart');
+  chart.innerHTML = '';
+  days.forEach((d,i) => {
+    const h = 40 + Math.floor(Math.random()*100);
+    chart.innerHTML += `<div class="bar-group">
+      <div class="bar" style="height:${h}px"></div>
+      <div class="bar-label">${d}</div>
+    </div>`;
+  });
+
+  // Live feed
+  const feed = document.getElementById('liveFeed');
+  if (todayAtt.length===0) {
+    feed.innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0">No attendance marked yet today.</p>';
+  } else {
+    feed.innerHTML = todayAtt.slice(-5).reverse().map(a => {
+      const col = genColor(a.name);
+      return `<div class="feed-item">
+        <div class="feed-avatar" style="background:${col}22;color:${col}">${(a.name||'?')[0]}</div>
+        <div style="flex:1">
+          <div class="feed-name">${a.name}</div>
+          <div class="feed-dept">${a.dept}</div>
+        </div>
+        <div>
+          <div class="feed-time">${a.time}</div>
+          <div style="text-align:right"><span class="badge ${a.status==='Present'?'present':a.status==='Late'?'late':'absent'}">${a.status}</span></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Table
+  const tbody = document.querySelector('#dashStudentTable tbody');
+  tbody.innerHTML = students.map(s => {
+    const rec = todayAtt.find(a=>a.id===s.id);
+    return `<tr>
+      <td><span style="font-family:'JetBrains Mono',monospace;color:var(--accent2)">${s.id}</span></td>
+      <td>${s.name}</td>
+      <td>${s.dept}</td>
+      <td>${s.course}</td>
+      <td>${rec ? `<span class="badge ${rec.status==='Present'?'present':rec.status==='Late'?'late':'absent'}">${rec.status}</span>` : '<span class="badge absent">Absent</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+//  STUDENTS
+// ══════════════════════════════════════════
+function addStudent() {
+  const id    = document.getElementById('sId').value.trim();
+  const name  = document.getElementById('sName').value.trim();
+  const dept  = document.getElementById('sDept').value;
+  const course= document.getElementById('sCourse').value;
+  const year  = document.getElementById('sYear').value;
+  const phone = document.getElementById('sPhone').value.trim();
+  const alert = document.getElementById('studentAlert');
+
+  if (!id || !name) { showAlert(alert,'error','Student ID and Name are required.'); return; }
+  const students = getStudents();
+  if (students.find(s=>s.id===id)) { showAlert(alert,'error',`Student ID ${id} already exists.`); return; }
+  students.push({id,name,dept,course,year,phone});
+  saveStudents(students);
+  showAlert(alert,'success',`✅ ${name} added successfully!`);
+  ['sId','sName','sPhone'].forEach(f=>document.getElementById(f).value='');
+  renderStudents();
+  populateCaptureSelect();
+}
+
+function deleteStudent(id) {
+  if (!confirm('Delete this student?')) return;
+  saveStudents(getStudents().filter(s=>s.id!==id));
+  renderStudents();
+  populateCaptureSelect();
+}
+
+function renderStudents() {
+  const students = getStudents();
+  document.getElementById('studentCount').textContent = students.length;
+  const list = document.getElementById('studentList');
+  list.innerHTML = students.map(s => {
+    const col = genColor(s.name);
+    const caps = getCaptures()[s.id]||0;
+    return `<div class="student-card">
+      <div class="s-avatar" style="background:${col}22;color:${col}">${s.name[0]}</div>
+      <div style="flex:1">
+        <div class="s-name">${s.name}</div>
+        <div class="s-meta">${s.dept} · ${s.course}</div>
+        <div class="s-id">#${s.id} · ${caps}/50 images</div>
+      </div>
+      <button class="btn btn-red" onclick="deleteStudent('${s.id}')" style="padding:6px 10px;font-size:11px">🗑</button>
+    </div>`;
+  }).join('');
+}
+
+function showAlert(el, type, msg) {
+  el.innerHTML = `<div class="alert ${type}">${msg}</div>`;
+  setTimeout(()=>el.innerHTML='', 3500);
+}
+
+// ══════════════════════════════════════════
+//  CAPTURE
+// ══════════════════════════════════════════
+let camStream = null;
+let capturingFor = null;
+let captureCountLocal = 0;
+
+function populateCaptureSelect() {
+  const sel = document.getElementById('captureStudent');
+  const students = getStudents();
+  sel.innerHTML = '<option value="">-- Select Student --</option>' +
+    students.map(s=>`<option value="${s.id}">${s.id} — ${s.name}</option>`).join('');
+}
+
+function selectCaptureStudent() {
+  const sid = document.getElementById('captureStudent').value;
+  if (!sid) {
+    document.getElementById('noStudentMsg').style.display='block';
+    document.getElementById('captureProgress').style.display='none';
+    capturingFor=null; return;
+  }
+  const s = getStudents().find(x=>x.id===sid);
+  capturingFor = sid;
+  captureCountLocal = getCaptures()[sid]||0;
+  document.getElementById('noStudentMsg').style.display='none';
+  document.getElementById('captureProgress').style.display='block';
+  document.getElementById('captureStudentName').textContent = s.name;
+  updateCaptureUI();
+}
+
+function updateCaptureUI() {
+  const n = captureCountLocal;
+  document.getElementById('captureCount').textContent = n;
+  document.getElementById('captureFill').style.width = (n/50*100)+'%';
+  const arc = document.getElementById('captureArc');
+  const offset = 264 - (264 * n/50);
+  arc.style.strokeDashoffset = offset;
+  const doneMsg = document.getElementById('captureDoneMsg');
+  if (n>=50) {
+    doneMsg.innerHTML = '<div class="alert success">✅ 50 images captured! Ready for training.</div>';
+    doneMsg.style.display='block';
+    document.getElementById('captureBtn').disabled=true;
+  } else {
+    doneMsg.style.display='none';
+  }
+}
+
+async function startCam() {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({video:true});
+    document.getElementById('webcam').srcObject = camStream;
+    document.getElementById('camStatus').textContent = 'Camera active — Ready to capture';
+    document.getElementById('camStatus').className = 'cam-status active';
+    if (capturingFor && captureCountLocal<50) document.getElementById('captureBtn').disabled=false;
+  } catch(e) {
+    document.getElementById('camStatus').textContent = 'Camera access denied';
+    document.getElementById('camStatus').className = 'cam-status idle';
+  }
+}
+
+function captureImg() {
+  if (!capturingFor || captureCountLocal>=50) return;
+  const vid = document.getElementById('webcam');
+  const canvas = document.createElement('canvas');
+  canvas.width=vid.videoWidth||320; canvas.height=vid.videoHeight||240;
+  canvas.getContext('2d').drawImage(vid,0,0);
+  const thumb = canvas.toDataURL('image/jpeg',0.4);
+
+  captureCountLocal++;
+  const caps = getCaptures();
+  caps[capturingFor] = captureCountLocal;
+  saveCaptures(caps);
+  updateCaptureUI();
+
+  // Show thumbnail
+  const grid = document.getElementById('captureThumbGrid');
+  const img = document.createElement('img');
+  img.src=thumb; img.style.cssText='width:100%;border-radius:4px;border:1px solid #30363d';
+  grid.appendChild(img);
+  grid.scrollTop = grid.scrollHeight;
+
+  document.getElementById('camStatus').textContent = `Captured ${captureCountLocal}/50`;
+}
+
+function stopCam() {
+  if (camStream) { camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  const v = document.getElementById('webcam');
+  if(v) v.srcObject=null;
+  const s = document.getElementById('camStatus');
+  if(s) { s.textContent='Camera stopped'; s.className='cam-status idle'; }
+  document.getElementById('captureBtn').disabled=true;
+}
+
+// ══════════════════════════════════════════
+//  TRAIN
+// ══════════════════════════════════════════
+function renderTrainStats() {
+  const students = getStudents();
+  const caps = getCaptures();
+  const ready = students.filter(s=>(caps[s.id]||0)>=50);
+  document.getElementById('trainStats').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center">
+        <div style="font-size:22px;font-weight:700;color:var(--accent)">${ready.length}</div>
+        <div style="font-size:11px;color:var(--muted)">Students Ready</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center">
+        <div style="font-size:22px;font-weight:700;color:var(--accent2)">${students.length - ready.length}</div>
+        <div style="font-size:11px;color:var(--muted)">Need More Images</div>
+      </div>
+    </div>`;
+}
+
+function startTraining() {
+  const students = getStudents();
+  const caps = getCaptures();
+  const log = document.getElementById('trainLog');
+  const btn = document.getElementById('trainBtn');
+  btn.disabled=true; btn.textContent='⏳ Training...';
+
+  const lines = [];
+  lines.push('[INFO] Initializing face recognition model...');
+
+  let i=0;
+  const msgs = [
+    '[INFO] Loading face encodings from dataset/',
+    ...students.map(s=>`[INFO] Processing student ${s.id}: ${s.name} (${caps[s.id]||0} images)`),
+    '[INFO] Computing face embeddings...',
+    '[INFO] Training classifier...',
+    '[INFO] Validating model accuracy...',
+    '[SUCCESS] Model trained successfully!',
+    `[INFO] Encoded ${students.length} students`,
+    '[INFO] Saving model to model/face_encodings.pkl',
+    '[DONE] Training complete. Model is ready.'
+  ];
+
+  log.innerHTML = `<div class="code-block" id="trainOutput" style="height:200px;overflow-y:auto;white-space:pre-wrap"></div>`;
+  const out = document.getElementById('trainOutput');
+
+  const timer = setInterval(()=>{
+    if (i>=msgs.length) {
+      clearInterval(timer);
+      btn.disabled=false; btn.textContent='🧠 Retrain Model';
+      localStorage.setItem('ais_model_trained','true');
+      document.getElementById('trainResult').innerHTML = '<div class="alert success">✅ Model trained! You can now use Live Recognition.</div>';
+      renderDashboard();
+      return;
+    }
+    out.textContent += msgs[i]+'\n';
+    out.scrollTop=out.scrollHeight;
+    i++;
+  }, 400);
+}
+
+// ══════════════════════════════════════════
+//  LIVE RECOGNITION
+// ══════════════════════════════════════════
+let recogStream=null;
+let recogInterval=null;
+let sessionMarked=[];
+
+async function startRecog() {
+  try {
+    recogStream = await navigator.mediaDevices.getUserMedia({video:true});
+    document.getElementById('recogCam').srcObject = recogStream;
+    document.getElementById('recogStatus').textContent='Camera active — Scanning for faces...';
+    document.getElementById('recogStatus').className='cam-status active';
+    sessionMarked=[];
+    recogInterval = setInterval(simulateRecognition, 3000);
+  } catch(e) {
+    document.getElementById('recogStatus').textContent='Camera access denied';
+  }
+}
+
+function stopRecog() {
+  if (recogStream) { recogStream.getTracks().forEach(t=>t.stop()); recogStream=null; }
+  if (recogInterval) { clearInterval(recogInterval); recogInterval=null; }
+  const v=document.getElementById('recogCam');
+  if(v) v.srcObject=null;
+  const s=document.getElementById('recogStatus');
+  if(s){ s.textContent='Camera stopped'; s.className='cam-status idle'; }
+}
+
+function simulateRecognition() {
+  const students = getStudents();
+  if (!students.length) return;
+  const s = students[Math.floor(Math.random()*students.length)];
+  const match = Math.random()>0.2;
+  const conf = (0.78 + Math.random()*0.18).toFixed(2);
+  const col = genColor(s.name);
+
+  document.getElementById('recogResultBox').innerHTML = match ?
+    `<div class="recog-result match">
+      <div class="recog-avatar" style="background:${col}22;color:${col}">${s.name[0]}</div>
+      <div>
+        <div style="font-size:16px;font-weight:700;color:var(--accent)">✅ ${s.name}</div>
+        <div style="font-size:12px;color:var(--muted)">${s.dept} · ${s.course}</div>
+        <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace">ID: ${s.id} · Confidence: ${(conf*100).toFixed(0)}%</div>
+        <div style="font-size:11px;color:var(--accent);margin-top:4px">Attendance Marked ✓</div>
+      </div>
+    </div>` :
+    `<div class="recog-result nomatch">
+      <div class="recog-avatar" style="background:#f8514922;color:#f85149">?</div>
+      <div>
+        <div style="font-size:16px;font-weight:700;color:var(--danger)">❌ Unknown Face</div>
+        <div style="font-size:12px;color:var(--muted)">No match found in database</div>
+      </div>
+    </div>`;
+
+  if (match) {
+    const now = new Date();
+    const time = now.toTimeString().slice(0,8);
+    const date = now.toISOString().slice(0,10);
+    if (!sessionMarked.find(x=>x.id===s.id)) {
+      sessionMarked.push({...s, time, date});
+      const att = getAttendance();
+      const exists = att.find(a=>a.id===s.id&&a.date===date);
+      if (!exists) {
+        att.push({id:s.id,name:s.name,dept:s.dept,date,time,status:'Present'});
+        saveAttendance(att);
+      }
+    }
+    document.getElementById('todayMarked').innerHTML = sessionMarked.map(x=>{
+      const c=genColor(x.name);
+      return `<div class="feed-item">
+        <div class="feed-avatar" style="background:${c}22;color:${c}">${x.name[0]}</div>
+        <div style="flex:1"><div class="feed-name">${x.name}</div><div class="feed-dept">${x.dept}</div></div>
+        <div class="feed-time">${x.time}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ══════════════════════════════════════════
+//  ATTENDANCE
+// ══════════════════════════════════════════
+function renderAttendance() {
+  const filterDate   = document.getElementById('filterDate').value;
+  const filterDept   = document.getElementById('filterDept').value;
+  const filterStatus = document.getElementById('filterStatus').value;
+
+  let att = getAttendance();
+  if (filterDate)   att = att.filter(a=>a.date===filterDate);
+  if (filterDept)   att = att.filter(a=>a.dept===filterDept);
+  if (filterStatus) att = att.filter(a=>a.status===filterStatus);
+
+  document.getElementById('attCount').textContent = att.length;
+  const tbody = document.querySelector('#attTable tbody');
+  tbody.innerHTML = att.map(a=>`<tr>
+    <td><span style="font-family:'JetBrains Mono',monospace;color:var(--accent2)">${a.id}</span></td>
+    <td>${a.name}</td>
+    <td>${a.dept}</td>
+    <td>${a.date}</td>
+    <td style="font-family:'JetBrains Mono',monospace">${a.time}</td>
+    <td><span class="badge ${a.status==='Present'?'present':a.status==='Late'?'late':'absent'}">${a.status}</span></td>
+    <td>
+      <button class="btn btn-ghost" onclick="changeStatus('${a.id}','${a.date}','Present')" style="padding:4px 8px;font-size:11px">✅</button>
+      <button class="btn btn-ghost" onclick="changeStatus('${a.id}','${a.date}','Absent')" style="padding:4px 8px;font-size:11px">❌</button>
+    </td>
+  </tr>`).join('');
+}
+
+function changeStatus(id, date, status) {
+  const att = getAttendance();
+  const rec = att.find(a=>a.id===id&&a.date===date);
+  if (rec) { rec.status=status; saveAttendance(att); renderAttendance(); }
+}
+
+function markAllPresent() {
+  const date = document.getElementById('filterDate').value || new Date().toISOString().slice(0,10);
+  const students = getStudents();
+  const att = getAttendance();
+  const now = new Date().toTimeString().slice(0,8);
+  students.forEach(s=>{
+    if (!att.find(a=>a.id===s.id&&a.date===date)) {
+      att.push({id:s.id,name:s.name,dept:s.dept,date,time:now,status:'Present'});
+    }
+  });
+  saveAttendance(att);
+  renderAttendance();
+}
+
+// ══════════════════════════════════════════
+//  REPORTS
+// ══════════════════════════════════════════
+function renderReports() {
+  const att = getAttendance();
+  const students = getStudents();
+  const dates = [...new Set(att.map(a=>a.date))];
+  document.getElementById('rptDays').textContent  = dates.length;
+  document.getElementById('rptTotal').textContent = att.length;
+
+  let totalPct=0, lowCount=0;
+  const studentReport = students.map(s=>{
+    const recs = att.filter(a=>a.id===s.id);
+    const pct  = dates.length ? Math.round(recs.length/dates.length*100) : 0;
+    if (pct<75) lowCount++;
+    totalPct+=pct;
+    return {...s, recs:recs.length, pct};
+  }).sort((a,b)=>b.pct-a.pct);
+
+  document.getElementById('rptAvg').textContent  = students.length ? Math.round(totalPct/students.length)+'%' : '0%';
+  document.getElementById('rptLow').textContent  = lowCount;
+
+  document.getElementById('topStudents').innerHTML = studentReport.slice(0,5).map((s,i)=>{
+    const col = genColor(s.name);
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1e2530">
+      <div style="color:var(--muted);font-size:13px;font-weight:700;width:20px">${i+1}</div>
+      <div class="feed-avatar" style="background:${col}22;color:${col};width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700">${s.name[0]}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:600">${s.name}</div><div style="font-size:11px;color:var(--muted)">${s.dept}</div></div>
+      <div style="text-align:right">
+        <div style="font-size:14px;font-weight:700;color:${s.pct>=75?'var(--accent)':'var(--danger)'}">${s.pct}%</div>
+        <div style="font-size:10px;color:var(--muted)">${s.recs} days</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const dateRows = dates.sort().map(d=>{
+    const dayAtt = att.filter(a=>a.date===d);
+    const present = dayAtt.filter(a=>a.status==='Present'||a.status==='Late').length;
+    const absent  = students.length - present;
+    const rate    = students.length ? Math.round(present/students.length*100) : 0;
+    return `<tr><td>${d}</td><td style="color:var(--accent)">${present}</td><td style="color:var(--danger)">${Math.max(0,absent)}</td><td>${students.length}</td><td><span style="color:${rate>=75?'var(--accent)':'var(--danger)'};font-weight:600">${rate}%</span></td></tr>`;
+  }).join('');
+  document.querySelector('#dateTable tbody').innerHTML = dateRows || '<tr><td colspan="5" style="color:var(--muted);text-align:center">No records</td></tr>';
+}
+
+// ══════════════════════════════════════════
+//  EXPORT
+// ══════════════════════════════════════════
+function exportCSV() {
+  const att = getAttendance();
+  const rows = [['ID','Name','Department','Date','Time','Status'], ...att.map(a=>[a.id,a.name,a.dept,a.date,a.time,a.status])];
+  const csv  = rows.map(r=>r.join(',')).join('\n');
+  download('attendance_report.csv', csv, 'text/csv');
+}
+
+function exportPDF() {
+  const att = getAttendance();
+  const students = getStudents();
+  const now = new Date().toLocaleString('en-IN');
+  const rows = att.map(a=>`<tr><td>${a.id}</td><td>${a.name}</td><td>${a.dept}</td><td>${a.date}</td><td>${a.time}</td><td>${a.status}</td></tr>`).join('');
+  const html = `<!DOCTYPE html><html><head><title>Attendance Report</title>
+  <style>
+    body{font-family:Arial,sans-serif;padding:30px;color:#111}
+    h1{color:#1a1a2e;margin-bottom:4px}
+    p{color:#666;font-size:13px;margin-bottom:20px}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th{background:#1a1a2e;color:#fff;padding:8px 10px;text-align:left}
+    td{padding:7px 10px;border-bottom:1px solid #eee}
+    tr:nth-child(even) td{background:#f8f8f8}
+    .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid #1a1a2e}
+    .stat{text-align:center;padding:12px 20px;background:#f0f4ff;border-radius:8px}
+    .stat-v{font-size:24px;font-weight:700;color:#1a1a2e}
+    .stat-l{font-size:11px;color:#666}
+    .stats{display:flex;gap:12px;margin-bottom:20px}
+  </style></head><body>
+  <div class="header">
+    <div><h1>🤖 AI Attendance System</h1><p>Report generated: ${now}</p></div>
+    <div style="text-align:right"><div style="font-size:12px;color:#666">Total Students: <b>${students.length}</b></div><div style="font-size:12px;color:#666">Total Records: <b>${att.length}</b></div></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-v">${att.filter(a=>a.status==='Present').length}</div><div class="stat-l">Present</div></div>
+    <div class="stat"><div class="stat-v">${att.filter(a=>a.status==='Late').length}</div><div class="stat-l">Late</div></div>
+    <div class="stat"><div class="stat-v">${att.filter(a=>a.status==='Absent').length}</div><div class="stat-l">Absent</div></div>
+  </div>
+  <table><thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+  <tbody>${rows}</tbody></table>
+  </body></html>`;
+  const win=window.open('','_blank');
+  win.document.write(html);
+  win.document.close();
+  win.print();
+}
+
+function exportStudentReport() {
+  const att = getAttendance();
+  const students = getStudents();
+  const dates = [...new Set(att.map(a=>a.date))];
+  const rows = [['ID','Name','Department','Course','Days Present','Total Days','Percentage'],
+    ...students.map(s=>{
+      const recs=att.filter(a=>a.id===s.id).length;
+      const pct=dates.length?Math.round(recs/dates.length*100):0;
+      return[s.id,s.name,s.dept,s.course,recs,dates.length,pct+'%'];
+    })];
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  download('student_report.csv',csv,'text/csv');
+}
+
+function download(filename, content, type) {
+  const blob=new Blob([content],{type});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=filename; a.click();
+}
+
+// ══════════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════════
+if (localStorage.getItem('ais_token')) {
+  initData();
+  setTimeout(initApp, 50);
+}
+</script>
+</body>
+</html>
